@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Personal AI subtitle maker: transcribe video and translate subtitles into Sinhala.">
+  <link rel="manifest" href="manifest.json">
+  <title>AI Sinhala Subtitles</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--panel2:#1a2940;--text:#f4f7fb;--muted:#a8b5c8;--accent:#42d6b0;--line:#2b3a51;--danger:#ff8f8f}
+    *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101d31,#080d17 65%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    main{max-width:760px;margin:auto;padding:22px 16px 42px}.brand{display:flex;gap:12px;align-items:center;margin:8px 0 22px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#42d6b0,#3c8cff);display:grid;place-items:center;color:#081521;font-size:25px;font-weight:900}
+    h1{font-size:22px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:3px}.card{background:rgba(18,29,48,.96);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 10px 28px #0002}
+    h2{font-size:16px;margin:0 0 12px}.field{display:block;margin:12px 0}.field span{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}
+    input,select,button,textarea{font:inherit}input[type=text],input[type=password],select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0c1524;color:var(--text);outline:none}
+    input[type=file]{width:100%;padding:12px;border:1px dashed #51637d;border-radius:12px;background:#0c1524;color:var(--muted)}
+    button{border:0;border-radius:13px;padding:14px 16px;background:var(--accent);color:#062018;font-weight:800;width:100%;cursor:pointer}
+    button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#24354d;color:var(--text);margin-top:8px}.row{display:flex;gap:9px}.row button{flex:1}
+    .hint{font-size:12px;color:var(--muted);line-height:1.5}.warning{color:#ffd28b}.status{padding:12px;border-radius:12px;background:#0c1524;border:1px solid var(--line);font-size:13px;line-height:1.5;white-space:pre-wrap}
+    .progress{height:7px;background:#26364e;border-radius:9px;overflow:hidden;margin-top:10px}.bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+    .segment{padding:11px 0;border-bottom:1px solid var(--line)}.segment:last-child{border:0}.time{font-size:11px;color:var(--accent);font-variant-numeric:tabular-nums}.original{font-size:12px;color:var(--muted);margin:4px 0}.translated{font-size:15px;line-height:1.5}
+    .pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:4px 9px;color:var(--muted);font-size:11px}.hide{display:none!important}footer{color:var(--muted);font-size:11px;text-align:center;margin:22px 0}
+  </style>
+</head>
+<body>
+<main>
+  <header class="brand"><div class="logo">සි</div><div><h1>AI Sinhala Subtitles</h1><div class="sub">Android Edition · Version 1.0 · Personal use</div></div></header>
+
+  <section class="card">
+    <h2>01 · API keys</h2>
+    <label class="field"><span>Groq API key — speech recognition</span><input id="groqKey" type="password" placeholder="Paste your Groq API key" autocomplete="off"></label>
+    <label class="field"><span>Google Gemini API key — Sinhala translation</span><input id="geminiKey" type="password" placeholder="Paste your Gemini API key" autocomplete="off"></label>
+    <p class="hint warning">Keys are kept only in this page's memory and are not saved by this app. Do not share this app with others while your keys are entered. API providers process the uploaded audio/transcript under their own terms.</p>
+    <p class="hint">Get keys from <b>console.groq.com/keys</b> and <b>aistudio.google.com/app/apikey</b>. Free-tier access and limits can change.</p>
+  </section>
+
+  <section class="card">
+    <h2>02 · Choose a video</h2>
+    <label class="field"><span>Video file (MP4 / MOV / WEBM / MP3 / M4A / WAV)</span><input id="video" type="file" accept="video/*,audio/*"></label>
+    <div class="hint">V1 limit: maximum 25 MB per file. Longer/larger videos need a later version with audio extraction and chunking.</div>
+    <label class="field"><span>Spoken language</span>
+      <select id="language">
+        <option value="">Auto detect</option><option value="en">English</option><option value="ta">Tamil</option><option value="hi">Hindi</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh">Chinese</option><option value="fr">French</option><option value="es">Spanish</option><option value="ar">Arabic</option><option value="de">German</option><option value="ru">Russian</option>
+      </select>
+    </label>
+    <button id="run">Generate Sinhala subtitles</button>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="status" id="status" style="margin-top:12px">Ready. Add both API keys and choose a small video to begin.</div>
+  </section>
+
+  <section class="card hide" id="results">
+    <h2>03 · Subtitle preview <span class="pill" id="count"></span></h2>
+    <div id="preview"></div>
+    <div class="row" style="margin-top:14px"><button id="download">Download SRT</button><button class="secondary" id="copy">Copy SRT</button></div>
+    <p class="hint">V1 exports an editable SRT subtitle file. Add the SRT to your video player or use a video editor to burn subtitles into the picture. MP4 export will be added in a later version.</p>
+  </section>
+  <footer>Personal prototype · Keep API keys private · Internet connection required for AI processing</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let finalSrt = "", subtitleItems = [];
+
+function setStatus(msg, pct) { $("status").textContent = msg; if (pct !== undefined) $("bar").style.width = pct + "%"; }
+function stamp(sec) {
+  const ms = Math.max(0, Math.round(sec * 1000));
+  const h = String(Math.floor(ms / 3600000)).padStart(2,"0");
+  const m = String(Math.floor(ms % 3600000 / 60000)).padStart(2,"0");
+  const s = String(Math.floor(ms % 60000 / 1000)).padStart(2,"0");
+  const x = String(ms % 1000).padStart(3,"0");
+  return `${h}:${m}:${s},${x}`;
+}
+function makeSrt(items) {
+  return items.map((it,i)=>`${i+1}\n${stamp(it.start)} --> ${stamp(it.end)}\n${it.si}\n`).join("\n");
+}
+function cleanJson(text) {
+  const t = text.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").trim();
+  const a=t.indexOf("["); const b=t.lastIndexOf("]");
+  if(a<0 || b<a) throw new Error("Translation response was not valid JSON.");
+  return JSON.parse(t.slice(a,b+1));
+}
+async function translateBatch(key, segments) {
+  const prompt = `Translate each subtitle segment into natural, clear Sinhala. Keep names and meaning accurate. Return ONLY a JSON array of strings in the same order, with exactly ${segments.length} items. No numbering or explanation.\nSegments:\n${segments.map((s,i)=>`${i+1}. ${s.text}`).join("\n")}`;
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(key), {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.2}})
+  });
+  const data=await r.json();
+  if(!r.ok) throw new Error(data.error?.message || "Gemini translation failed.");
+  const out=data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("") || "";
+  const arr=cleanJson(out);
+  if(!Array.isArray(arr) || arr.length!==segments.length) throw new Error("Translation returned a different number of subtitle lines. Please retry.");
+  return arr.map(x=>String(x));
+}
+$("run").addEventListener("click", async()=>{
+  const file=$("video").files[0], groq=$("groqKey").value.trim(), gemini=$("geminiKey").value.trim();
+  if(!file){setStatus("Please choose a video or audio file.");return}
+  if(!groq || !gemini){setStatus("Please enter both API keys.");return}
+  if(file.size>25*1024*1024){setStatus("This file is larger than 25 MB. V1 supports files up to 25 MB. Try a shorter or smaller video.");return}
+  $("run").disabled=true; $("results").classList.add("hide"); $("bar").style.width="3%";
+  try {
+    setStatus("Uploading audio/video to speech recognition…",8);
+    const fd=new FormData(); fd.append("file",file,file.name); fd.append("model","whisper-large-v3"); fd.append("response_format","verbose_json"); fd.append("timestamp_granularities[]","segment");
+    if($("language").value) fd.append("language",$("language").value);
+    const r=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+groq},body:fd});
+    const data=await r.json(); if(!r.ok) throw new Error(data.error?.message || "Speech recognition failed.");
+    const segs=(data.segments||[]).filter(s=>String(s.text||"").trim());
+    if(!segs.length) throw new Error("No speech segments were detected in this file.");
+    const translated=[];
+    for(let i=0;i<segs.length;i+=12){
+      const batch=segs.slice(i,i+12);
+      setStatus(`Transcribing complete. Translating Sinhala subtitles… ${Math.min(i+batch.length,segs.length)} / ${segs.length}`,35+Math.round((i/segs.length)*55));
+      const texts=await translateBatch(gemini,batch);
+      batch.forEach((s,j)=>translated.push({start:Number(s.start)||0,end:Number(s.end)||((Number(s.start)||0)+2),original:String(s.text).trim(),si:texts[j].trim()}));
+    }
+    subtitleItems=translated; finalSrt=makeSrt(translated);
+    $("count").textContent=translated.length+" lines";
+    $("preview").innerHTML="";
+    translated.forEach(it=>{
+      const div=document.createElement("div");div.className="segment";
+      const time=document.createElement("div");time.className="time";time.textContent=stamp(it.start)+" → "+stamp(it.end);
+      const orig=document.createElement("div");orig.className="original";orig.textContent=it.original;
+      const si=document.createElement("div");si.className="translated";si.textContent=it.si;
+      div.append(time,orig,si);$("preview").append(div);
+    });
+    $("results").classList.remove("hide");setStatus("Done! Check the Sinhala lines, then download your SRT file.",100);
+  } catch(e){setStatus("Error: "+e.message+"\nCheck your API keys, internet connection, file size and free-tier limits.");}
+  finally{$("run").disabled=false;}
+});
+$("download").addEventListener("click",()=>{
+  const blob=new Blob(["\uFEFF"+finalSrt],{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="sinhala-subtitles.srt";a.click();URL.revokeObjectURL(url);
+});
+$("copy").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(finalSrt);setStatus("SRT text copied to clipboard.",100)}
+  catch(e){setStatus("Clipboard access is not available in this browser. Use Download SRT instead.")}
+});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body>
+</html>
